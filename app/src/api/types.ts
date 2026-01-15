@@ -13,6 +13,7 @@ export interface CompileOptions {
 export interface CompileRequest {
   files: FileInput[];
   options?: CompileOptions;
+  puya_version?: string;
 }
 
 export interface SourceLocation {
@@ -57,10 +58,18 @@ export interface CompileResponse {
   errors: CompilationMessage[];
   warnings: CompilationMessage[];
   metrics: CompilationMetrics;
+  puya_version?: string;
 }
 
 export interface HealthResponse {
   status: string;
   puya_version: string;
   api_version: string;
+  available_versions: string[];
+}
+
+export interface VersionsResponse {
+  versions: string[];
+  default: string;
+  latest_version: string;
 }

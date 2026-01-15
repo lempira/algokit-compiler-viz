@@ -4,6 +4,7 @@ from ..models.requests import CompileRequest
 from ..models.responses import CompileResponse, HealthResponse, VersionsResponse
 from ..services.compiler import compile_contract
 from ..services.version_manager import get_available_versions, DEFAULT_VERSION
+from importlib.metadata import version
 
 router = APIRouter(prefix="/api/v1")
 
@@ -17,8 +18,6 @@ async def compile(request: CompileRequest) -> CompileResponse:
 @router.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     """Health check endpoint."""
-    from importlib.metadata import version
-
     return HealthResponse(
         status="healthy",
         puya_version=version("puyapy"),
@@ -30,7 +29,9 @@ async def health() -> HealthResponse:
 @router.get("/versions", response_model=VersionsResponse)
 async def versions() -> VersionsResponse:
     """List available Puya compiler versions."""
+
     return VersionsResponse(
         versions=get_available_versions(),
         default=DEFAULT_VERSION,
+        latest_version=f"v{version('puyapy')}",
     )

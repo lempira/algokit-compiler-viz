@@ -57,3 +57,4 @@ class HealthResponse(BaseModel):
 class VersionsResponse(BaseModel):
     versions: list[str]
     default: str
+    latest_version: str

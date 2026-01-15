@@ -1,4 +1,9 @@
-import type { CompileRequest, CompileResponse, HealthResponse } from "./types";
+import type {
+  CompileRequest,
+  CompileResponse,
+  HealthResponse,
+  VersionsResponse,
+} from "./types";
 
 const API_BASE = "/api/v1";
 
@@ -23,6 +28,16 @@ export async function getHealth(): Promise<HealthResponse> {
 
   if (!response.ok) {
     throw new Error(`Health check failed: ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+export async function getVersions(): Promise<VersionsResponse> {
+  const response = await fetch(`${API_BASE}/versions`);
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch versions: ${response.statusText}`);
   }
 
   return response.json();

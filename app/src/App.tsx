@@ -8,7 +8,16 @@ import { DEFAULT_CONTRACT } from "./templates/default";
 
 function App() {
   const [code, setCode] = createSignal(DEFAULT_CONTRACT);
-  const { isCompiling, result, error, compile } = useCompiler();
+  const {
+    isCompiling,
+    result,
+    error,
+    compile,
+    availableVersions,
+    selectedVersion,
+    setSelectedVersion,
+    getVersionLabel,
+  } = useCompiler();
 
   const handleCompile = () => {
     compile(code());
@@ -16,7 +25,14 @@ function App() {
 
   return (
     <div class="flex flex-col h-full bg-base-300" data-theme="dark">
-      <Header onCompile={handleCompile} isCompiling={isCompiling()} />
+      <Header
+        onCompile={handleCompile}
+        isCompiling={isCompiling()}
+        availableVersions={availableVersions}
+        selectedVersion={selectedVersion}
+        setSelectedVersion={setSelectedVersion}
+        getVersionLabel={getVersionLabel}
+      />
       <div class="flex-1 overflow-hidden">
         <SplitPane
           left={<CodeEditor value={code()} onChange={setCode} />}
