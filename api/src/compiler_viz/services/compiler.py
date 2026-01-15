@@ -6,6 +6,7 @@ from pathlib import Path
 from puya.compile import awst_to_teal
 from puya.log import logging_context, LogLevel
 from puya.compilation_artifacts import CompiledContract
+from puya.utils import pushd
 from puyapy.awst_build.main import transform_ast
 from puyapy.parse import parse_python
 from puyapy.options import PuyaPyOptions
@@ -87,10 +88,11 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
             output_source_map=request.options.output_source_map,
         )
 
-        try:
-            with logging_context() as log_ctx:
+        with pushd(tmppath), logging_context() as log_ctx:
+            try:
                 # Parse and transform
-                parse_result = parse_python(source_paths, package_search_paths="infer")
+                # Use "current" to use the running interpreter's paths (server's venv)
+                parse_result = parse_python(source_paths, package_search_paths="current")
                 awst, compilation_targets = transform_ast(parse_result, options)
 
                 # Compile
@@ -105,25 +107,6 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
                     awst,
                     write=request.options.output_arc56,  # Write if we need ARC56
                 )
-
-                # Capture logs
-                for log in log_ctx.logs:
-                    loc = None
-                    if log.location:
-                        loc = SourceLocation(
-                            file=str(log.location.file),
-                            line=log.location.line,
-                            column=log.location.column,
-                        )
-                    msg = CompilationMessage(
-                        severity="error" if log.level >= LogLevel.error else "warning" if log.level >= LogLevel.warning else "info",
-                        message=log.message,
-                        location=loc,
-                    )
-                    if log.level >= LogLevel.error:
-                        errors.append(msg)
-                    elif log.level >= LogLevel.warning:
-                        warnings.append(msg)
 
                 # Process artifacts
                 for artifact in artifacts:
@@ -147,14 +130,37 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
                             )
                         )
 
-        except Exception as e:
-            errors.append(
-                CompilationMessage(
-                    severity="error",
-                    message=str(e),
-                    location=None,
+            except SystemExit:
+                # Puya raises SystemExit on errors - capture from logs
+                pass
+
+            except Exception as e:
+                errors.append(
+                    CompilationMessage(
+                        severity="error",
+                        message=str(e),
+                        location=None,
+                    )
                 )
-            )
+
+            # Capture logs (always, even after exceptions)
+            for log in log_ctx.logs:
+                loc = None
+                if log.location:
+                    loc = SourceLocation(
+                        file=str(log.location.file),
+                        line=log.location.line,
+                        column=log.location.column,
+                    )
+                msg = CompilationMessage(
+                    severity="error" if log.level >= LogLevel.error else "warning" if log.level >= LogLevel.warning else "info",
+                    message=log.message,
+                    location=loc,
+                )
+                if log.level >= LogLevel.error:
+                    errors.append(msg)
+                elif log.level >= LogLevel.warning:
+                    warnings.append(msg)
 
     compilation_time = time.perf_counter() - start_time
 
