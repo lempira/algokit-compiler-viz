@@ -42,3 +42,6 @@ htmlcov/
 *.arc32.json
 *.arc56.json
 *.puya.map
+
+# Puya version environments
+api/versions/

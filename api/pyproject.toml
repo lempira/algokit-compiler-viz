@@ -21,7 +21,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-puyapy = { path = "/Users/dreds/Documents/projects/algokit/libs/compilers/puya", editable = true }
+puyapy = { path = "./puya", editable = true }
 
 [build-system]
 requires = ["hatchling"]

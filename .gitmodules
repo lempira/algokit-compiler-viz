@@ -1,0 +1,3 @@
+[submodule "api/puya"]
+	path = api/puya
+	url = https://github.com/algorandfoundation/puya.git
