@@ -44,9 +44,16 @@ class CompileResponse(BaseModel):
     errors: list[CompilationMessage]
     warnings: list[CompilationMessage]
     metrics: CompilationMetrics
+    puya_version: str | None = None
 
 
 class HealthResponse(BaseModel):
     status: str
     puya_version: str
     api_version: str
+    available_versions: list[str]
+
+
+class VersionsResponse(BaseModel):
+    versions: list[str]
+    default: str

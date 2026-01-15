@@ -1,6 +1,7 @@
 import tempfile
 import time
 import json
+from importlib.metadata import version as get_package_version
 from pathlib import Path
 
 from puya.compile import awst_to_teal
@@ -21,6 +22,12 @@ from ..models.responses import (
     ProgramStats,
     SourceLocation,
 )
+from .version_manager import compile_with_version, DEFAULT_VERSION
+
+
+def _get_puya_version() -> str:
+    """Get the current Puya version string."""
+    return f"v{get_package_version('puyapy')}"
 
 
 def _strip_comments(teal: str) -> str:
@@ -62,6 +69,19 @@ def _make_program_output(teal_src: str) -> ProgramOutput:
 
 def compile_contract(request: CompileRequest) -> CompileResponse:
     """Compile Python smart contract to TEAL."""
+    version = request.puya_version or DEFAULT_VERSION
+
+    # For non-latest versions, delegate to subprocess compilation
+    if version != DEFAULT_VERSION:
+        result = compile_with_version(
+            version=version,
+            files=[{"path": f.path, "content": f.content} for f in request.files],
+            options=request.options.model_dump(),
+        )
+        if result is not None:
+            return CompileResponse(**result, puya_version=version)
+
+    # In-process compilation for latest version
     start_time = time.perf_counter()
     errors: list[CompilationMessage] = []
     warnings: list[CompilationMessage] = []
@@ -170,4 +190,5 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
         errors=errors,
         warnings=warnings,
         metrics=CompilationMetrics(compilation_time_seconds=round(compilation_time, 3)),
+        puya_version=_get_puya_version(),
     )

@@ -1,8 +1,9 @@
 from fastapi import APIRouter
 
 from ..models.requests import CompileRequest
-from ..models.responses import CompileResponse, HealthResponse
+from ..models.responses import CompileResponse, HealthResponse, VersionsResponse
 from ..services.compiler import compile_contract
+from ..services.version_manager import get_available_versions, DEFAULT_VERSION
 
 router = APIRouter(prefix="/api/v1")
 
@@ -22,4 +23,14 @@ async def health() -> HealthResponse:
         status="healthy",
         puya_version=version("puyapy"),
         api_version="0.1.0",
+        available_versions=get_available_versions(),
+    )
+
+
+@router.get("/versions", response_model=VersionsResponse)
+async def versions() -> VersionsResponse:
+    """List available Puya compiler versions."""
+    return VersionsResponse(
+        versions=get_available_versions(),
+        default=DEFAULT_VERSION,
     )

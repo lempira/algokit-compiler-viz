@@ -17,3 +17,7 @@ class CompileOptions(BaseModel):
 class CompileRequest(BaseModel):
     files: list[FileInput]
     options: CompileOptions = Field(default_factory=CompileOptions)
+    puya_version: str | None = Field(
+        default=None,
+        description="Puya version to compile with (e.g., 'v5.6.0'). Defaults to 'latest'.",
+    )
