@@ -4,17 +4,10 @@ import { SplitPane } from "./components/layout/SplitPane";
 import { CodeEditor } from "./components/editor/CodeEditor";
 import { OutputPanel } from "./components/output/OutputPanel";
 import { useCompiler } from "./stores/compiler";
-
-const DEFAULT_CODE = `from algopy import ARC4Contract, arc4
-
-class HelloWorld(ARC4Contract):
-    @arc4.abimethod
-    def hello(self, name: arc4.String) -> arc4.String:
-        return "Hello, " + name
-`;
+import { DEFAULT_CONTRACT } from "./templates/default";
 
 function App() {
-  const [code, setCode] = createSignal(DEFAULT_CODE);
+  const [code, setCode] = createSignal(DEFAULT_CONTRACT);
   const { isCompiling, result, error, compile } = useCompiler();
 
   const handleCompile = () => {
