@@ -39,6 +39,34 @@ class CompilationMetrics(BaseModel):
     compilation_time_seconds: float
 
 
+class StageMetrics(BaseModel):
+    """Metrics for a compilation stage."""
+
+    line_count: int
+    block_count: int | None = None
+    op_count: int | None = None
+    size_bytes: int
+
+
+class PipelineStage(BaseModel):
+    """A single stage in the compilation pipeline."""
+
+    id: str  # e.g., "000.ssa", "400.destructured", "teal"
+    name: str  # Human-readable name
+    category: Literal["awst", "ssa", "ssa_opt", "array", "slot", "destructured", "mir", "teal"]
+    sequence: int  # Order in pipeline
+    content: str  # Full stage content
+    metrics: StageMetrics
+
+
+class ContractPipeline(BaseModel):
+    """Pipeline stages for a single contract."""
+
+    name: str
+    approval_stages: list[PipelineStage]
+    clear_stages: list[PipelineStage]
+
+
 class CompileResponse(BaseModel):
     success: bool
     contracts: list[CompiledContract]
@@ -46,6 +74,7 @@ class CompileResponse(BaseModel):
     warnings: list[CompilationMessage]
     metrics: CompilationMetrics
     puya_version: str | None = None
+    pipeline: list[ContractPipeline] | None = None
 
 
 class HealthResponse(BaseModel):

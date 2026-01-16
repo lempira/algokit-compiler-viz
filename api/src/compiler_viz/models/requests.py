@@ -12,6 +12,10 @@ class CompileOptions(BaseModel):
     debug_level: Literal[0, 1, 2] = 1
     output_arc56: bool = True
     output_source_map: bool = False
+    capture_pipeline: bool = Field(
+        default=False,
+        description="Capture intermediate compilation stages (AWST, SSA IR, MIR)",
+    )
 
 
 class CompileRequest(BaseModel):
