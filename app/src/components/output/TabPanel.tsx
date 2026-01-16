@@ -12,6 +12,7 @@ interface TabPanelProps {
   defaultTab?: string;
   activeTab?: string;
   onTabChange?: (id: string) => void;
+  headerRight?: JSX.Element;
 }
 
 export const TabPanel: Component<TabPanelProps> = (props) => {
@@ -35,21 +36,24 @@ export const TabPanel: Component<TabPanelProps> = (props) => {
 
   return (
     <div class="h-full flex flex-col">
-      <div role="tablist" class="tabs tabs-bordered bg-base-200 px-2">
-        <For each={props.tabs}>
-          {(tab) => (
-            <button
-              role="tab"
-              class={`tab ${activeTab() === tab.id ? "tab-active" : ""}`}
-              onClick={() => handleTabChange(tab.id)}
-            >
-              {tab.label}
-              {tab.badge !== undefined && (
-                <span class="badge badge-sm ml-2">{tab.badge}</span>
-              )}
-            </button>
-          )}
-        </For>
+      <div class="flex items-center bg-base-200 px-2">
+        <div role="tablist" class="tabs tabs-bordered flex-1">
+          <For each={props.tabs}>
+            {(tab) => (
+              <button
+                role="tab"
+                class={`tab ${activeTab() === tab.id ? "tab-active" : ""}`}
+                onClick={() => handleTabChange(tab.id)}
+              >
+                {tab.label}
+                {tab.badge !== undefined && (
+                  <span class="badge badge-sm ml-2">{tab.badge}</span>
+                )}
+              </button>
+            )}
+          </For>
+        </div>
+        {props.headerRight}
       </div>
       <div class="flex-1 overflow-auto">
         <For each={props.tabs}>

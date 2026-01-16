@@ -1,9 +1,9 @@
 import { type Component, Show, createMemo, createSignal, createEffect } from "solid-js";
 import { TabPanel } from "./TabPanel";
-import { TealViewer } from "./TealViewer";
-import { MetricsPanel } from "./MetricsPanel";
+import { ProgramsPanel } from "./ProgramsPanel";
 import { Arc56Panel } from "./Arc56Panel";
 import { ErrorPanel } from "./ErrorPanel";
+import { MetricsPopover } from "./MetricsPopover";
 import type { CompileResponse } from "../../api/types";
 
 interface OutputPanelProps {
@@ -12,7 +12,7 @@ interface OutputPanelProps {
 }
 
 export const OutputPanel: Component<OutputPanelProps> = (props) => {
-  const [activeTab, setActiveTab] = createSignal("approval");
+  const [activeTab, setActiveTab] = createSignal("programs");
 
   const contract = createMemo(() => props.result?.contracts[0]);
   const errorCount = createMemo(
@@ -25,38 +25,15 @@ export const OutputPanel: Component<OutputPanelProps> = (props) => {
     if (errorCount() > 0 && props.result) {
       setActiveTab("errors");
     } else if (props.result && props.result.success) {
-      setActiveTab("approval");
+      setActiveTab("programs");
     }
   });
 
   const tabs = createMemo(() => [
     {
-      id: "approval",
-      label: "Approval",
-      content: (
-        <TealViewer
-          teal={contract()?.approval_program.teal}
-          label="approval"
-        />
-      ),
-    },
-    {
-      id: "clear",
-      label: "Clear",
-      content: (
-        <TealViewer teal={contract()?.clear_program.teal} label="clear" />
-      ),
-    },
-    {
-      id: "metrics",
-      label: "Metrics",
-      content: (
-        <MetricsPanel
-          metrics={props.result?.metrics}
-          approvalStats={contract()?.approval_program.stats}
-          clearStats={contract()?.clear_program.stats}
-        />
-      ),
+      id: "programs",
+      label: "Programs",
+      content: <ProgramsPanel contract={contract()} />,
     },
     {
       id: "arc56",
@@ -84,6 +61,14 @@ export const OutputPanel: Component<OutputPanelProps> = (props) => {
     },
   ]);
 
+  const metricsHeader = () => (
+    <MetricsPopover
+      metrics={props.result?.metrics}
+      approvalStats={contract()?.approval_program.stats}
+      clearStats={contract()?.clear_program.stats}
+    />
+  );
+
   return (
     <Show
       when={props.result || props.error}
@@ -110,6 +95,7 @@ export const OutputPanel: Component<OutputPanelProps> = (props) => {
             tabs={tabs()}
             activeTab={activeTab()}
             onTabChange={setActiveTab}
+            headerRight={metricsHeader()}
           />
         </div>
       </div>
