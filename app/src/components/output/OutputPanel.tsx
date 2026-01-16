@@ -1,14 +1,17 @@
-import { type Component, Show, createMemo, createSignal, createEffect } from "solid-js";
+import { type Component, type Accessor, type Setter, Show, createMemo, createSignal, createEffect } from "solid-js";
 import { TabPanel } from "./TabPanel";
 import { ProgramsPanel } from "./ProgramsPanel";
 import { Arc56Panel } from "./Arc56Panel";
 import { ErrorPanel } from "./ErrorPanel";
 import { MetricsPopover } from "./MetricsPopover";
-import type { CompileResponse } from "../../api/types";
+import { PipelineExplorer } from "../pipeline";
+import type { CompileResponse, PipelineStage } from "../../api/types";
 
 interface OutputPanelProps {
   result: CompileResponse | null;
   error: string | null;
+  selectedStages: Accessor<[PipelineStage, PipelineStage] | null>;
+  setSelectedStages: Setter<[PipelineStage, PipelineStage] | null>;
 }
 
 export const OutputPanel: Component<OutputPanelProps> = (props) => {
@@ -29,37 +32,58 @@ export const OutputPanel: Component<OutputPanelProps> = (props) => {
     }
   });
 
-  const tabs = createMemo(() => [
-    {
-      id: "programs",
-      label: "Programs",
-      content: <ProgramsPanel contract={contract()} />,
-    },
-    {
-      id: "arc56",
-      label: "ARC-56",
-      content: <Arc56Panel spec={contract()?.arc56_spec} />,
-    },
-    {
-      id: "errors",
-      label: "Errors",
-      badge:
-        errorCount() + warningCount() > 0
-          ? errorCount() + warningCount()
-          : undefined,
-      content: (
-        <ErrorPanel
-          errors={[
-            ...(props.result?.errors ?? []),
-            ...(props.error
-              ? [{ severity: "error" as const, message: props.error }]
-              : []),
-          ]}
-          warnings={props.result?.warnings ?? []}
-        />
-      ),
-    },
-  ]);
+  const hasPipeline = createMemo(() => !!props.result?.pipeline?.length);
+
+  const tabs = createMemo(() => {
+    const baseTabs = [
+      {
+        id: "programs",
+        label: "Programs",
+        content: <ProgramsPanel contract={contract()} />,
+      },
+      {
+        id: "arc56",
+        label: "ARC-56",
+        content: <Arc56Panel spec={contract()?.arc56_spec} />,
+      },
+      {
+        id: "errors",
+        label: "Errors",
+        badge:
+          errorCount() + warningCount() > 0
+            ? errorCount() + warningCount()
+            : undefined,
+        content: (
+          <ErrorPanel
+            errors={[
+              ...(props.result?.errors ?? []),
+              ...(props.error
+                ? [{ severity: "error" as const, message: props.error }]
+                : []),
+            ]}
+            warnings={props.result?.warnings ?? []}
+          />
+        ),
+      },
+    ];
+
+    if (hasPipeline()) {
+      baseTabs.push({
+        id: "pipeline",
+        label: "Pipeline",
+        badge: undefined,
+        content: (
+          <PipelineExplorer
+            pipeline={props.result!.pipeline!}
+            selectedStages={props.selectedStages}
+            setSelectedStages={props.setSelectedStages}
+          />
+        ),
+      });
+    }
+
+    return baseTabs;
+  });
 
   const metricsHeader = () => (
     <MetricsPopover

@@ -8,6 +8,7 @@ export interface CompileOptions {
   debug_level?: 0 | 1 | 2;
   output_arc56?: boolean;
   output_source_map?: boolean;
+  capture_pipeline?: boolean;
 }
 
 export interface CompileRequest {
@@ -53,6 +54,38 @@ export interface CompilationMetrics {
   compilation_time_seconds: number;
 }
 
+export interface StageMetrics {
+  line_count: number;
+  block_count?: number;
+  op_count?: number;
+  size_bytes: number;
+}
+
+export type StageCategory =
+  | "awst"
+  | "ssa"
+  | "ssa_opt"
+  | "array"
+  | "slot"
+  | "destructured"
+  | "mir"
+  | "teal";
+
+export interface PipelineStage {
+  id: string;
+  name: string;
+  category: StageCategory;
+  sequence: number;
+  content: string;
+  metrics: StageMetrics;
+}
+
+export interface ContractPipeline {
+  name: string;
+  approval_stages: PipelineStage[];
+  clear_stages: PipelineStage[];
+}
+
 export interface CompileResponse {
   success: boolean;
   contracts: CompiledContract[];
@@ -60,6 +93,7 @@ export interface CompileResponse {
   warnings: CompilationMessage[];
   metrics: CompilationMetrics;
   puya_version?: string;
+  pipeline?: ContractPipeline[];
 }
 
 export interface HealthResponse {

@@ -17,6 +17,10 @@ function App() {
     selectedVersion,
     setSelectedVersion,
     getVersionLabel,
+    pipelineEnabled,
+    setPipelineEnabled,
+    selectedStages,
+    setSelectedStages,
   } = useCompiler();
 
   const handleCompile = () => {
@@ -32,11 +36,20 @@ function App() {
         selectedVersion={selectedVersion}
         setSelectedVersion={setSelectedVersion}
         getVersionLabel={getVersionLabel}
+        pipelineEnabled={pipelineEnabled}
+        setPipelineEnabled={setPipelineEnabled}
       />
       <div class="flex-1 overflow-hidden">
         <SplitPane
           left={<CodeEditor value={code()} onChange={setCode} />}
-          right={<OutputPanel result={result()} error={error()} />}
+          right={
+            <OutputPanel
+              result={result()}
+              error={error()}
+              selectedStages={selectedStages}
+              setSelectedStages={setSelectedStages}
+            />
+          }
         />
       </div>
     </div>

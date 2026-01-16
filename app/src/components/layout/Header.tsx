@@ -7,6 +7,8 @@ interface HeaderProps {
   selectedVersion: Accessor<string>;
   setSelectedVersion: Setter<string>;
   getVersionLabel: (version: string) => string;
+  pipelineEnabled: Accessor<boolean>;
+  setPipelineEnabled: Setter<boolean>;
 }
 
 export const Header: Component<HeaderProps> = (props) => {
@@ -15,7 +17,16 @@ export const Header: Component<HeaderProps> = (props) => {
       <div class="flex-1">
         <span class="text-xl font-bold">AlgoKit Compiler Viz</span>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-3 items-center">
+        <label class="label cursor-pointer gap-2">
+          <span class="label-text text-sm">Pipeline</span>
+          <input
+            type="checkbox"
+            class="toggle toggle-sm toggle-primary"
+            checked={props.pipelineEnabled()}
+            onChange={(e) => props.setPipelineEnabled(e.currentTarget.checked)}
+          />
+        </label>
         <select
           class="select select-bordered"
           value={props.selectedVersion()}
