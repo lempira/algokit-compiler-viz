@@ -4,11 +4,11 @@
 This script creates isolated virtual environments for each Puya version,
 allowing the compiler-viz API to compile contracts with different versions.
 
-Usage:
-    python scripts/setup_versions.py                    # Install default versions
-    python scripts/setup_versions.py v5.5.0 v5.4.0     # Install specific versions
-    python scripts/setup_versions.py --list            # List available tags
-    python scripts/setup_versions.py --clean v5.4.0    # Remove a version
+Usage (from api/ directory):
+    uv run python scripts/setup_versions.py                    # Install default versions
+    uv run python scripts/setup_versions.py v5.5.0 v5.4.0     # Install specific versions
+    uv run python scripts/setup_versions.py --list            # List available tags
+    uv run python scripts/setup_versions.py --clean v5.4.0    # Remove a version
 """
 
 import argparse
@@ -17,9 +17,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Repository root
-ROOT_DIR = Path(__file__).parent.parent
-VERSIONS_DIR = ROOT_DIR / "api" / "versions"
+# API root (api/ directory)
+API_DIR = Path(__file__).parent.parent
+VERSIONS_DIR = API_DIR / "versions"
 PUYA_REPO_URL = "https://github.com/algorandfoundation/puya.git"
 
 # Default versions to install (recent stable releases)
@@ -93,37 +93,36 @@ def setup_version(version: str) -> bool:
     else:
         print(f"Puya source already exists at {puya_dir}")
 
-    # Create virtual environment
+    # Create virtual environment using uv
     if not venv_dir.exists():
-        print(f"Creating virtual environment...")
+        print(f"Creating virtual environment with uv...")
         try:
-            run_command([sys.executable, "-m", "venv", str(venv_dir)])
+            run_command(["uv", "venv", str(venv_dir)])
         except subprocess.CalledProcessError as e:
             print(f"ERROR: Failed to create venv: {e.stderr}")
             return False
     else:
         print(f"Virtual environment already exists at {venv_dir}")
 
-    # Determine pip path
-    if sys.platform == "win32":
-        pip = venv_dir / "Scripts" / "pip.exe"
-    else:
-        pip = venv_dir / "bin" / "pip"
-
-    # Upgrade pip
-    print("Upgrading pip...")
-    try:
-        run_command([str(pip), "install", "--upgrade", "pip"])
-    except subprocess.CalledProcessError as e:
-        print(f"WARNING: Failed to upgrade pip: {e.stderr}")
-
-    # Install Puya in editable mode
+    # Install Puya in editable mode using uv
     print(f"Installing Puya {version}...")
     try:
-        run_command([str(pip), "install", "-e", str(puya_dir)])
+        run_command(["uv", "pip", "install", "-e", str(puya_dir), "--python", str(venv_dir / "bin" / "python")])
     except subprocess.CalledProcessError as e:
         print(f"ERROR: Failed to install Puya: {e.stderr}")
         return False
+
+    # Install algopy stubs
+    stubs_dir = puya_dir / "stubs"
+    if stubs_dir.exists():
+        print(f"Installing algopy stubs...")
+        try:
+            run_command(["uv", "pip", "install", "-e", str(stubs_dir), "--python", str(venv_dir / "bin" / "python")])
+        except subprocess.CalledProcessError as e:
+            print(f"ERROR: Failed to install algopy stubs: {e.stderr}")
+            return False
+    else:
+        print(f"WARNING: Stubs directory not found at {stubs_dir}")
 
     print(f"Successfully set up Puya {version}")
     return True

@@ -6,8 +6,14 @@ import json
 from pathlib import Path
 from functools import lru_cache
 
+# API directory (parent of src/)
+API_DIR = Path(__file__).parent.parent.parent.parent
+
 # Versions directory sits alongside the api source
-VERSIONS_DIR = Path(__file__).parent.parent.parent.parent / "versions"
+VERSIONS_DIR = API_DIR / "versions"
+
+# Worker script for subprocess compilation
+COMPILE_WORKER = API_DIR / "scripts" / "compile_worker.py"
 
 # Default to the submodule version (latest)
 DEFAULT_VERSION = "latest"
@@ -118,11 +124,7 @@ def compile_with_version(
 
     # Run compilation in isolated subprocess
     result = subprocess.run(
-        [
-            str(python),
-            "-m",
-            "compiler_viz.services.compile_subprocess",
-        ],
+        [str(python), str(COMPILE_WORKER)],
         input=input_data,
         capture_output=True,
         text=True,
@@ -142,7 +144,9 @@ def compile_with_version(
             "metrics": {"compilation_time_seconds": 0},
         }
 
-    return json.loads(result.stdout)
+    # Take the last line - Puya may output logging to stdout before our JSON
+    stdout_lines = result.stdout.strip().split('\n')
+    return json.loads(stdout_lines[-1])
 
 
 def clear_version_cache() -> None:

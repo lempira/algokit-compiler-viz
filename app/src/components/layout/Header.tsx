@@ -15,9 +15,9 @@ export const Header: Component<HeaderProps> = (props) => {
       <div class="flex-1">
         <span class="text-xl font-bold">AlgoKit Compiler Viz</span>
       </div>
-      <div class="flex-none gap-2">
+      <div class="flex gap-2">
         <select
-          class="select select-bordered select-sm"
+          class="select select-bordered"
           value={props.selectedVersion()}
           onChange={(e) => props.setSelectedVersion(e.currentTarget.value)}
         >
