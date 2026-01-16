@@ -45,12 +45,11 @@ export const PipelineTimeline: Component<PipelineTimelineProps> = (props) => {
     return groups;
   });
 
-  const isSelected = (stage: PipelineStage) => {
-    if (!props.selectedStages) return false;
-    return (
-      props.selectedStages[0].id === stage.id ||
-      props.selectedStages[1].id === stage.id
-    );
+  const getSelectionType = (stage: PipelineStage): "left" | "right" | null => {
+    if (!props.selectedStages) return null;
+    if (props.selectedStages[0].id === stage.id) return "left";
+    if (props.selectedStages[1].id === stage.id) return "right";
+    return null;
   };
 
   return (
@@ -66,7 +65,7 @@ export const PipelineTimeline: Component<PipelineTimelineProps> = (props) => {
                 {(stage) => (
                   <StageNode
                     stage={stage}
-                    isSelected={isSelected(stage)}
+                    selectionType={getSelectionType(stage)}
                     onClick={() => props.onStageClick(stage)}
                   />
                 )}

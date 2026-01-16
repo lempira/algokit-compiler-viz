@@ -3,7 +3,7 @@ import type { PipelineStage, StageCategory } from "../../api/types";
 
 interface StageNodeProps {
   stage: PipelineStage;
-  isSelected: boolean;
+  selectionType: "left" | "right" | null;
   onClick: () => void;
 }
 
@@ -39,7 +39,9 @@ export const StageNode: Component<StageNodeProps> = (props) => {
         w-14 h-14 rounded-lg flex flex-col items-center justify-center
         transition-all cursor-pointer border-2
         ${colorClass()}
-        ${props.isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-base-100" : "hover:opacity-80"}
+        ${props.selectionType === "left" ? "ring-2 ring-info ring-offset-2 ring-offset-base-100" : ""}
+        ${props.selectionType === "right" ? "ring-2 ring-success ring-offset-2 ring-offset-base-100" : ""}
+        ${!props.selectionType ? "hover:opacity-80" : ""}
       `}
       onClick={props.onClick}
       title={`${props.stage.name}\n${props.stage.metrics.line_count} lines`}

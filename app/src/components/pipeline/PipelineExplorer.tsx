@@ -26,30 +26,36 @@ export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
       : contract.clear_stages;
   });
 
+  // Track if we're selecting left or right
+  const [selectingRight, setSelectingRight] = createSignal(false);
+
   const handleStageClick = (stage: PipelineStage) => {
     const current = props.selectedStages();
 
-    if (!current) {
-      // First selection - select this stage and the next one (or same if last)
-      const stageList = stages();
-      const idx = stageList.findIndex(s => s.id === stage.id);
-      const nextIdx = Math.min(idx + 1, stageList.length - 1);
-      props.setSelectedStages([stage, stageList[nextIdx]]);
-    } else if (current[0].id === stage.id) {
-      // Clicked on left stage - deselect all
-      props.setSelectedStages(null);
+    if (!current || !selectingRight()) {
+      // Selecting left stage - set it and wait for right selection
+      props.setSelectedStages([stage, stage]); // Temporarily show same stage
+      setSelectingRight(true);
     } else {
-      // Update right stage
+      // Selecting right stage
       props.setSelectedStages([current[0], stage]);
+      setSelectingRight(false);
     }
   };
 
-  // Auto-select first two stages when stages change
+  // Auto-select first two stages on initial load
   createMemo(() => {
     const stageList = stages();
     if (stageList.length >= 2 && !props.selectedStages()) {
       props.setSelectedStages([stageList[0], stageList[1]]);
+      setSelectingRight(false);
     }
+  });
+
+  // Reset selection mode when stages change (e.g., switching approval/clear)
+  createMemo(() => {
+    stages(); // Track dependency
+    setSelectingRight(false);
   });
 
   return (
@@ -84,7 +90,7 @@ export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
         </div>
 
         <span class="text-xs text-base-content/50 ml-auto">
-          Click a stage to select left, click another to compare
+          {selectingRight() ? "Now click a stage for the RIGHT panel" : "Click a stage for the LEFT panel"}
         </span>
       </div>
 
