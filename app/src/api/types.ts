@@ -28,6 +28,7 @@ export interface CompilationMessage {
   severity: "error" | "warning" | "info";
   message: string;
   location?: SourceLocation;
+  traceback?: string;
 }
 
 export interface ProgramStats {

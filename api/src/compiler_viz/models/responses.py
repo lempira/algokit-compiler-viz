@@ -14,6 +14,7 @@ class CompilationMessage(BaseModel):
     severity: Literal["error", "warning", "info"]
     message: str
     location: SourceLocation | None = None
+    traceback: str | None = None
 
 
 class ProgramStats(BaseModel):

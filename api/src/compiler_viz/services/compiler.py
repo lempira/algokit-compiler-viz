@@ -1,6 +1,7 @@
 import tempfile
 import time
 import json
+import traceback
 from importlib.metadata import version as get_package_version
 from pathlib import Path
 
@@ -90,10 +91,15 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
 
-        # Write input files
+        # Create package structure to avoid "cannot determine package root" warning
+        src_dir = tmppath / "src"
+        src_dir.mkdir()
+        (src_dir / "__init__.py").touch()
+
+        # Write input files inside the package
         source_paths = []
         for file in request.files:
-            file_path = tmppath / file.path
+            file_path = src_dir / file.path
             file_path.parent.mkdir(parents=True, exist_ok=True)
             file_path.write_text(file.content)
             source_paths.append(file_path)
@@ -155,11 +161,14 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
                 pass
 
             except Exception as e:
+                error_msg = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+                tb_str = traceback.format_exc()
                 errors.append(
                     CompilationMessage(
                         severity="error",
-                        message=str(e),
+                        message=error_msg,
                         location=None,
+                        traceback=tb_str,
                     )
                 )
 

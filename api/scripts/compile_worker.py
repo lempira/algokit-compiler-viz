@@ -25,6 +25,7 @@ import json
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 from puya.compile import awst_to_teal
@@ -68,10 +69,15 @@ def compile_contract(files: list[dict], options: dict) -> dict:
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
 
-        # Write input files and collect source paths
+        # Create package structure to avoid "cannot determine package root" warning
+        src_dir = tmppath / "src"
+        src_dir.mkdir()
+        (src_dir / "__init__.py").touch()
+
+        # Write input files inside the package
         source_paths: list[Path] = []
         for file in files:
-            file_path = tmppath / file["path"]
+            file_path = src_dir / file["path"]
             file_path.parent.mkdir(parents=True, exist_ok=True)
             file_path.write_text(file["content"])
             source_paths.append(file_path)
@@ -140,10 +146,13 @@ def compile_contract(files: list[dict], options: dict) -> dict:
                 pass
 
             except Exception as e:
+                error_msg = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+                tb_str = traceback.format_exc()
                 errors.append({
                     "severity": "error",
-                    "message": str(e),
+                    "message": error_msg,
                     "location": None,
+                    "traceback": tb_str,
                 })
 
             # Collect warnings/errors from logs (always, even after exceptions)
@@ -179,10 +188,12 @@ def main():
         )
         print(json.dumps(result))
     except Exception as e:
+        error_msg = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+        tb_str = traceback.format_exc()
         error_result = {
             "success": False,
             "contracts": [],
-            "errors": [{"severity": "error", "message": str(e), "location": None}],
+            "errors": [{"severity": "error", "message": error_msg, "location": None, "traceback": tb_str}],
             "warnings": [],
             "metrics": {"compilation_time_seconds": 0},
         }

@@ -1,4 +1,4 @@
-import { type JSX, type Component, createSignal, For } from "solid-js";
+import { type JSX, type Component, createSignal, For, createEffect } from "solid-js";
 
 interface Tab {
   id: string;
@@ -10,12 +10,28 @@ interface Tab {
 interface TabPanelProps {
   tabs: Tab[];
   defaultTab?: string;
+  activeTab?: string;
+  onTabChange?: (id: string) => void;
 }
 
 export const TabPanel: Component<TabPanelProps> = (props) => {
-  const [activeTab, setActiveTab] = createSignal(
-    props.defaultTab || props.tabs[0]?.id
+  const [internalTab, setInternalTab] = createSignal(
+    props.activeTab || props.defaultTab || props.tabs[0]?.id
   );
+
+  // Sync internal state when controlled activeTab changes
+  createEffect(() => {
+    if (props.activeTab !== undefined) {
+      setInternalTab(props.activeTab);
+    }
+  });
+
+  const activeTab = () => props.activeTab ?? internalTab();
+
+  const handleTabChange = (id: string) => {
+    setInternalTab(id);
+    props.onTabChange?.(id);
+  };
 
   return (
     <div class="h-full flex flex-col">
@@ -25,7 +41,7 @@ export const TabPanel: Component<TabPanelProps> = (props) => {
             <button
               role="tab"
               class={`tab ${activeTab() === tab.id ? "tab-active" : ""}`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
             >
               {tab.label}
               {tab.badge !== undefined && (
