@@ -1,0 +1,126 @@
+#!/bin/bash
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+
+# --- CONFIGURATION ---
+PROJECT_ID=${GOOGLE_CLOUD_PROJECT:-"algokit"}
+REGION=${GOOGLE_CLOUD_REGION:-"us-central1"}
+ARTIFACT_REPO="compiler-viz"
+API_SERVICE_NAME="compiler-viz-api"
+APP_SERVICE_NAME="compiler-viz-app"
+SERVICE_ACCOUNT="compiler-viz-api@${PROJECT_ID}.iam.gserviceaccount.com"
+
+# Load versions from .env file if it exists
+ENV_FILE="$PROJECT_ROOT/.env"
+if [ -f "$ENV_FILE" ]; then
+    source "$ENV_FILE"
+fi
+
+# Puya versions to bake into the Docker image (latest uses git submodule)
+PUYA_VERSIONS="${PUYA_VERSIONS:-v5.5.0 v5.4.0}"
+
+echo "🚀 Starting deployment for Project: $PROJECT_ID in Region: $REGION"
+echo "   Puya versions to include: $PUYA_VERSIONS"
+
+# --- 1. DEPLOY API ---
+if [ "$SKIP_API" != "true" ]; then
+    echo "------------------------------------------------"
+    echo "📦 Building and Deploying API Service..."
+    echo "------------------------------------------------"
+
+    # Build and submit the image to Artifact Registry with PUYA_VERSIONS build arg
+    API_IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$ARTIFACT_REPO/$API_SERVICE_NAME"
+    gcloud builds submit api/ \
+      --config=api/cloudbuild.yaml \
+      --substitutions="_PUYA_VERSIONS=$PUYA_VERSIONS,_TAG=$API_IMAGE" \
+      --project $PROJECT_ID
+
+    # Substitute placeholders in service.yaml
+    sed -e "s|IMAGE_PLACEHOLDER|$API_IMAGE|g" \
+        -e "s|PROJECT_ID_PLACEHOLDER|$PROJECT_ID|g" \
+        api/service.yaml > /tmp/service-deployed.yaml
+
+    # Deploy using gcloud run services replace (declarative deployment)
+    gcloud run services replace /tmp/service-deployed.yaml \
+      --region $REGION \
+      --project $PROJECT_ID
+
+    # Allow unauthenticated access
+    gcloud run services add-iam-policy-binding $API_SERVICE_NAME \
+      --region $REGION \
+      --project $PROJECT_ID \
+      --member="allUsers" \
+      --role="roles/run.invoker"
+else
+    echo "⏩ Skipping API Deployment..."
+fi
+
+# Capture the URL of the deployed API
+API_URL=$(gcloud run services describe $API_SERVICE_NAME --region $REGION --project $PROJECT_ID --format 'value(status.url)')
+echo "✅ API URL: $API_URL"
+
+# --- 2. DEPLOY APP ---
+if [ "$SKIP_APP" != "true" ]; then
+    echo "------------------------------------------------"
+    echo "📦 Building and Deploying App Service..."
+    echo "------------------------------------------------"
+
+    # Build and submit the image using cloudbuild.yaml
+    APP_IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$ARTIFACT_REPO/$APP_SERVICE_NAME"
+    gcloud builds submit app/ \
+      --config=app/cloudbuild.yaml \
+      --substitutions=_VITE_API_URL=$API_URL,_TAG=$APP_IMAGE \
+      --project $PROJECT_ID
+
+    # Deploy to Cloud Run
+    gcloud run deploy $APP_SERVICE_NAME \
+      --image $APP_IMAGE \
+      --platform managed \
+      --region $REGION \
+      --project $PROJECT_ID \
+      --allow-unauthenticated \
+      --port 8080
+else
+    echo "⏩ Skipping App Deployment..."
+fi
+
+# Capture the URL of the deployed App
+APP_URL=$(gcloud run services describe $APP_SERVICE_NAME --region $REGION --project $PROJECT_ID --format 'value(status.url)' | tr -d '\r')
+echo "✅ App URL: $APP_URL"
+
+# Also construct deterministic URL format (PROJECT_NUMBER based)
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)")
+APP_URL_DETERMINISTIC="https://${APP_SERVICE_NAME}-${PROJECT_NUMBER}.${REGION}.run.app"
+echo "✅ App URL (deterministic): $APP_URL_DETERMINISTIC"
+
+# --- 3. UPDATE API CORS ---
+if [ "$SKIP_APP" != "true" ] || [ "$CORS_ONLY" = "true" ]; then
+    echo "------------------------------------------------"
+    # Check current ALLOWED_ORIGINS to avoid redundant updates
+    CURRENT_ALLOWED=$(gcloud run services describe $API_SERVICE_NAME \
+        --region $REGION \
+        --project $PROJECT_ID \
+        --format 'value(spec.template.spec.containers[0].env[ALLOWED_ORIGINS])' 2>/dev/null || echo "")
+
+    # Include both URL formats to handle old and new Cloud Run URL schemes
+    DESIRED_ALLOWED="$APP_URL,$APP_URL_DETERMINISTIC,http://localhost:5173,http://localhost:3000"
+
+    if [ "$CURRENT_ALLOWED" != "$DESIRED_ALLOWED" ]; then
+        echo "🔄 Updating API CORS with App URL..."
+        gcloud run services update $API_SERVICE_NAME \
+          --region $REGION \
+          --project $PROJECT_ID \
+          --update-env-vars "^@^ALLOWED_ORIGINS=$DESIRED_ALLOWED"
+        echo "✅ CORS updated to allow: $APP_URL"
+    else
+        echo "✨ CORS configuration is already up to date. Skipping update."
+    fi
+fi
+
+echo "------------------------------------------------"
+echo "🎉 Deployment Complete!"
+echo "   API: $API_URL"
+echo "   App: $APP_URL"
+echo "------------------------------------------------"

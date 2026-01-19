@@ -1,0 +1,16 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '--build-arg'
+      - 'PUYA_VERSIONS=${_PUYA_VERSIONS}'
+      - '-t'
+      - '${_TAG}'
+      - '.'
+
+images:
+  - '${_TAG}'
+
+substitutions:
+  _PUYA_VERSIONS: 'v5.5.0 v5.4.0'
+  _TAG: 'compiler-viz-api'

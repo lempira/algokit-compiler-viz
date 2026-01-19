@@ -1,5 +1,6 @@
 """Manage multiple Puya compiler versions for multi-version compilation support."""
 
+import os
 import subprocess
 import sys
 import json
@@ -9,8 +10,8 @@ from functools import lru_cache
 # API directory (parent of src/)
 API_DIR = Path(__file__).parent.parent.parent.parent
 
-# Versions directory sits alongside the api source
-VERSIONS_DIR = API_DIR / "versions"
+# Versions directory - configurable via env var for Cloud Run with gcsfuse mount
+VERSIONS_DIR = Path(os.environ.get("VERSIONS_DIR", API_DIR / "versions"))
 
 # Worker script for subprocess compilation
 COMPILE_WORKER = API_DIR / "scripts" / "compile_worker.py"
@@ -71,25 +72,6 @@ def get_python_executable(version: str) -> Path:
     if sys.platform == "win32":
         return venv_path / "Scripts" / "python.exe"
     return venv_path / "bin" / "python"
-
-
-def get_puya_path(version: str) -> Path | None:
-    """Get the Puya source path for a specific version.
-
-    Args:
-        version: Version string like 'v5.6.0' or 'latest'.
-
-    Returns:
-        Path to the Puya source directory, or None for 'latest' (uses submodule).
-    """
-    if version == DEFAULT_VERSION:
-        return None  # Use submodule via normal imports
-
-    puya_path = VERSIONS_DIR / version / "puya"
-    if not puya_path.exists():
-        raise ValueError(f"Puya version {version} source not found")
-
-    return puya_path
 
 
 def compile_with_version(

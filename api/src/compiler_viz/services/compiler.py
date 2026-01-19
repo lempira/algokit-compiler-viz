@@ -10,6 +10,7 @@ from puya.log import logging_context, LogLevel
 from puya.compilation_artifacts import CompiledContract
 from puya.utils import pushd
 from puyapy.awst_build.main import transform_ast
+from puyapy.compile import output_awst
 from puyapy.parse import parse_python
 from puyapy.options import PuyaPyOptions
 
@@ -260,6 +261,10 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
                 # Use "current" to use the running interpreter's paths (server's venv)
                 parse_result = parse_python(source_paths, package_search_paths="current")
                 awst, compilation_targets = transform_ast(parse_result, options)
+
+                # Write AWST if pipeline capture is enabled
+                if capture_pipeline:
+                    output_awst(awst, options.out_dir)
 
                 # Compile
                 compilation_set = {
