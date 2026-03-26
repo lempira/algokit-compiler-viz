@@ -1,0 +1,70 @@
+name: Check for new Puya releases
+
+on:
+  schedule:
+    - cron: '0 8 * * *' # Daily at 8:00 UTC
+  workflow_dispatch: {} # Manual trigger
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Get current submodule version
+        id: current
+        run: |
+          VERSION=$(git -C api/puya describe --tags --exact-match 2>/dev/null || echo "unknown")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Current submodule version: $VERSION"
+
+      - name: Get latest puya release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST=$(gh api repos/algorandfoundation/puya/releases/latest --jq '.tag_name')
+          echo "version=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "Latest puya release: $LATEST"
+
+      - name: Check if update needed
+        id: compare
+        run: |
+          if [ "${{ steps.current.outputs.version }}" != "${{ steps.latest.outputs.version }}" ]; then
+            echo "needs_update=true" >> "$GITHUB_OUTPUT"
+            echo "Update needed: ${{ steps.current.outputs.version }} -> ${{ steps.latest.outputs.version }}"
+          else
+            echo "needs_update=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date"
+          fi
+
+      - name: Update submodule to latest release
+        if: steps.compare.outputs.needs_update == 'true'
+        run: |
+          cd api/puya
+          git fetch --tags
+          git checkout "${{ steps.latest.outputs.version }}"
+
+      - name: Create pull request
+        if: steps.compare.outputs.needs_update == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          title: 'chore: update puya submodule to ${{ steps.latest.outputs.version }}'
+          body: |
+            Automated update: new Puya compiler release detected.
+
+            - **Previous**: `${{ steps.current.outputs.version }}`
+            - **New**: `${{ steps.latest.outputs.version }}`
+
+            The older versions baked into the Docker image will be resolved
+            automatically at deploy time by `scripts/resolve_puya_versions.py`.
+          branch: update-puya-${{ steps.latest.outputs.version }}
+          commit-message: 'chore: update puya submodule to ${{ steps.latest.outputs.version }}'
+          labels: dependencies

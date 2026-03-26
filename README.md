@@ -70,18 +70,26 @@ Deploy to Google Cloud Run.
 ./scripts/deploy.sh
 ```
 
-Puya versions are baked into the Docker image. Configure via `.env` or environment:
+### Puya Version Management
+
+The "latest" compiler version always comes from the `api/puya` git submodule. Older versions are baked into the Docker image at build time.
+
+By default, `scripts/resolve_puya_versions.py` automatically queries the GitHub releases API and selects the latest patch release of each prior minor/major version (e.g., if the submodule is `v5.7.1`, it resolves `v5.6.0 v5.5.0 v5.4.0`).
+
+To override automatic resolution, set `PUYA_VERSIONS` in your `.env` file:
 
 ```bash
-PUYA_VERSIONS="v5.5.0 v5.4.0"  # Versions to include (latest uses git submodule)
+PUYA_VERSIONS="v5.6.0 v5.5.0"  # Pin specific versions
 ```
+
+A [GitHub Actions workflow](.github/workflows/check-puya-release.yml) runs daily to check for new Puya releases. If a new release is detected, it opens a PR to update the submodule. Merging the PR and redeploying will automatically pick up the new version and resolve the correct older versions.
 
 ### Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `GOOGLE_CLOUD_PROJECT` | `algokit` | GCP project ID |
+| `GOOGLE_CLOUD_PROJECT` | `algorand` | GCP project ID |
 | `GOOGLE_CLOUD_REGION` | `us-central1` | Deployment region |
-| `PUYA_VERSIONS` | `v5.5.0 v5.4.0` | Puya versions to bake into image |
+| `PUYA_VERSIONS` | Auto-resolved | Puya versions to bake into image. Leave unset for automatic resolution |
 | `SKIP_API` | - | Skip API deployment |
 | `SKIP_APP` | - | Skip App deployment |

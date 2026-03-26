@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 # --- CONFIGURATION ---
-PROJECT_ID=${GOOGLE_CLOUD_PROJECT:-"algokit"}
+PROJECT_ID=${GOOGLE_CLOUD_PROJECT:-"algorand"}
 REGION=${GOOGLE_CLOUD_REGION:-"us-central1"}
 ARTIFACT_REPO="compiler-viz"
 API_SERVICE_NAME="compiler-viz-api"
@@ -19,7 +19,11 @@ if [ -f "$ENV_FILE" ]; then
 fi
 
 # Puya versions to bake into the Docker image (latest uses git submodule)
-PUYA_VERSIONS="${PUYA_VERSIONS:-v5.5.0 v5.4.0}"
+# Auto-resolve from GitHub releases if not set
+if [ -z "$PUYA_VERSIONS" ]; then
+    echo "🔍 Resolving Puya versions from GitHub releases..."
+    PUYA_VERSIONS=$(python3 "$SCRIPT_DIR/resolve_puya_versions.py")
+fi
 
 echo "🚀 Starting deployment for Project: $PROJECT_ID in Region: $REGION"
 echo "   Puya versions to include: $PUYA_VERSIONS"

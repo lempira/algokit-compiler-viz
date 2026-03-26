@@ -12,5 +12,5 @@ images:
   - '${_TAG}'
 
 substitutions:
-  _PUYA_VERSIONS: 'v5.5.0 v5.4.0'
+  _PUYA_VERSIONS: ''
   _TAG: 'compiler-viz-api'

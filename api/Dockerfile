@@ -7,8 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 
 WORKDIR /versions
 
-# Older versions to bake in (latest/v5.6.0 uses git submodule)
-ARG PUYA_VERSIONS="v5.5.0 v5.4.0"
+# resolved dynamically at build time by resolve_puya_versions.py
+ARG PUYA_VERSIONS=""
 RUN for version in $PUYA_VERSIONS; do \
       echo "Building $version..." && \
       mkdir -p /versions/$version && \
