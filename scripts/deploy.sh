@@ -4,6 +4,12 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
+# Load .env file first so variables are available for configuration
+ENV_FILE="$PROJECT_ROOT/.env"
+if [ -f "$ENV_FILE" ]; then
+    source "$ENV_FILE"
+fi
+
 # --- CONFIGURATION ---
 PROJECT_ID=${GOOGLE_CLOUD_PROJECT:-"algorand"}
 REGION=${GOOGLE_CLOUD_REGION:-"us-central1"}
@@ -12,17 +18,20 @@ API_SERVICE_NAME="compiler-viz-api"
 APP_SERVICE_NAME="compiler-viz-app"
 SERVICE_ACCOUNT="compiler-viz-api@${PROJECT_ID}.iam.gserviceaccount.com"
 
-# Load versions from .env file if it exists
-ENV_FILE="$PROJECT_ROOT/.env"
-if [ -f "$ENV_FILE" ]; then
-    source "$ENV_FILE"
-fi
-
 # Puya versions to bake into the Docker image (latest uses git submodule)
 # Auto-resolve from GitHub releases if not set
 if [ -z "$PUYA_VERSIONS" ]; then
     echo "🔍 Resolving Puya versions from GitHub releases..."
     PUYA_VERSIONS=$(python3 "$SCRIPT_DIR/resolve_puya_versions.py")
+fi
+
+# Ensure Artifact Registry repository exists
+if ! gcloud artifacts repositories describe $ARTIFACT_REPO --location=$REGION --project=$PROJECT_ID &>/dev/null; then
+    echo "📦 Creating Artifact Registry repository '$ARTIFACT_REPO'..."
+    gcloud artifacts repositories create $ARTIFACT_REPO \
+      --repository-format=docker \
+      --location=$REGION \
+      --project=$PROJECT_ID
 fi
 
 echo "🚀 Starting deployment for Project: $PROJECT_ID in Region: $REGION"

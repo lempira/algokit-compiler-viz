@@ -59,9 +59,16 @@ Deploy to Google Cloud Run.
    gcloud artifacts repositories create compiler-viz --repository-format=docker --location=us-central1
    ```
 
-4. **Create Service Account**:
+4. **Create Service Account** (runtime identity for the Cloud Run API service):
    ```bash
    gcloud iam service-accounts create compiler-viz-api --display-name="Compiler Viz API"
+   ```
+
+5. **Grant permission to deploy as the service account**:
+   ```bash
+   gcloud iam service-accounts add-iam-policy-binding compiler-viz-api@<your-project-id>.iam.gserviceaccount.com \
+     --member="user:<your-email>" \
+     --role="roles/iam.serviceAccountUser"
    ```
 
 ### Deploy
