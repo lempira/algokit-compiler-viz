@@ -49,6 +49,9 @@ STAGE_DEFINITIONS = [
     ("505.fstack.mir", "505.fstack", "Frame Stack", "mir", 45),
     ("506.fstack.opt.mir", "506.fstack.opt", "Frame Stack Opt", "mir", 46),
     ("507.mir", "507.mir", "Final MIR", "mir", 47),
+    ("508.lowered.teal", "508.lowered", "Lowered TEAL", "teal", 50),
+    ("509.peephole.teal", "509.peephole", "Peephole Opt", "teal", 51),
+    ("510.block.teal", "510.block", "Block Opt", "teal", 52),
 ]
 
 
@@ -253,6 +256,7 @@ def compile_contract(request: CompileRequest) -> CompileResponse:
             output_optimization_ir=capture_pipeline,
             output_destructured_ir=capture_pipeline,
             output_memory_ir=capture_pipeline,
+            output_teal_intermediates=capture_pipeline,
         )
 
         with pushd(tmppath), logging_context() as log_ctx:

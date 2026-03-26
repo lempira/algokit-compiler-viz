@@ -1,5 +1,5 @@
 import { type Component, type Accessor, type Setter, Show, createSignal, createMemo } from "solid-js";
-import type { PipelineStage, ContractPipeline } from "../../api/types";
+import type { PipelineStage, ContractPipeline, StageCategory } from "../../api/types";
 import { PipelineTimeline } from "./PipelineTimeline";
 import { StageDiffViewer } from "./StageDiffViewer";
 import { MetricsComparison } from "./MetricsComparison";
@@ -11,6 +11,40 @@ interface PipelineExplorerProps {
 }
 
 type ProgramType = "approval" | "clear";
+
+/** Map stage categories to format families for diffability */
+function getFormatFamily(category: StageCategory): string {
+  switch (category) {
+    case "ssa":
+    case "ssa_opt":
+    case "array":
+    case "slot":
+    case "destructured":
+      return "ir";
+    case "mir":
+      return "mir";
+    case "teal":
+      return "teal";
+    case "awst":
+      return "awst";
+  }
+}
+
+/** Check if two stages are adjacent in the pipeline and share the same format */
+function areDiffableStages(
+  left: PipelineStage,
+  right: PipelineStage,
+  allStages: PipelineStage[]
+): boolean {
+  if (left.id === right.id) return false;
+  if (getFormatFamily(left.category) !== getFormatFamily(right.category)) return false;
+
+  const leftIdx = allStages.findIndex((s) => s.id === left.id);
+  const rightIdx = allStages.findIndex((s) => s.id === right.id);
+  if (leftIdx === -1 || rightIdx === -1) return false;
+
+  return Math.abs(leftIdx - rightIdx) === 1;
+}
 
 export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
   const [programType, setProgramType] = createSignal<ProgramType>("approval");
@@ -58,6 +92,13 @@ export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
     setSelectingRight(false);
   });
 
+  // Determine if the selected stages are diffable (adjacent + same format)
+  const viewMode = createMemo<"diff" | "plain">(() => {
+    const selected = props.selectedStages();
+    if (!selected) return "plain";
+    return areDiffableStages(selected[0], selected[1], stages()) ? "diff" : "plain";
+  });
+
   return (
     <div class="h-full flex flex-col">
       {/* Controls bar */}
@@ -90,7 +131,11 @@ export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
         </div>
 
         <span class="text-xs text-base-content/50 ml-auto">
-          {selectingRight() ? "Now click a stage for the RIGHT panel" : "Click a stage for the LEFT panel"}
+          {selectingRight()
+            ? "Now click a stage for the RIGHT panel"
+            : props.selectedStages()
+              ? viewMode() === "diff" ? "Diff view" : "Plain view"
+              : "Click a stage for the LEFT panel"}
         </span>
       </div>
 
@@ -125,6 +170,7 @@ export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
             <StageDiffViewer
               leftStage={selected()[0]}
               rightStage={selected()[1]}
+              mode={viewMode()}
             />
           )}
         </Show>
