@@ -45,6 +45,7 @@ export const StageNode: Component<StageNodeProps> = (props) => {
       `}
       onClick={props.onClick}
       title={`${props.stage.name}\n${props.stage.metrics.line_count} lines`}
+      aria-label={`${props.stage.name}, ${props.stage.metrics.line_count} lines`}
     >
       <span class="text-xs font-mono font-bold">{abbrev()}</span>
       <span class="text-[10px] text-base-content/70">

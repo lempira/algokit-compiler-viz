@@ -1,4 +1,4 @@
-import { type Component, type Accessor, type Setter, Show, createSignal, createMemo } from "solid-js";
+import { type Component, type Accessor, type Setter, Show, For, createSignal, createMemo } from "solid-js";
 import type { PipelineStage, ContractPipeline, StageCategory } from "../../api/types";
 import { PipelineTimeline } from "./PipelineTimeline";
 import { StageDiffViewer } from "./StageDiffViewer";
@@ -109,9 +109,11 @@ export const PipelineExplorer: Component<PipelineExplorerProps> = (props) => {
             value={contractIndex()}
             onChange={(e) => setContractIndex(parseInt(e.target.value))}
           >
-            {props.pipeline.map((contract, idx) => (
-              <option value={idx}>{contract.name}</option>
-            ))}
+            <For each={props.pipeline}>
+              {(contract, idx) => (
+                <option value={idx()}>{contract.name}</option>
+              )}
+            </For>
           </select>
         </Show>
 

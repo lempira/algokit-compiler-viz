@@ -21,6 +21,8 @@ export const ProgramsPanel: Component<ProgramsPanelProps> = (props) => {
           {(tab) => (
             <button
               role="tab"
+              aria-selected={activeSubTab() === tab.id}
+              aria-controls={`tabpanel-${tab.id}`}
               class={`tab ${activeSubTab() === tab.id ? "tab-active" : ""}`}
               onClick={() => setActiveSubTab(tab.id)}
             >
@@ -30,13 +32,13 @@ export const ProgramsPanel: Component<ProgramsPanelProps> = (props) => {
         </For>
       </div>
       <div class="flex-1 overflow-hidden">
-        <div class={activeSubTab() === "approval" ? "block h-full" : "hidden"}>
+        <div id="tabpanel-approval" role="tabpanel" class={activeSubTab() === "approval" ? "block h-full" : "hidden"}>
           <TealViewer
             teal={props.contract?.approval_program.teal}
             label="approval"
           />
         </div>
-        <div class={activeSubTab() === "clear" ? "block h-full" : "hidden"}>
+        <div id="tabpanel-clear" role="tabpanel" class={activeSubTab() === "clear" ? "block h-full" : "hidden"}>
           <TealViewer
             teal={props.contract?.clear_program.teal}
             label="clear"

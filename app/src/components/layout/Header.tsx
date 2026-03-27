@@ -7,6 +7,7 @@ interface HeaderProps {
   selectedVersion: Accessor<string>;
   setSelectedVersion: Setter<string>;
   getVersionLabel: (version: string) => string;
+  versionsLoading: Accessor<boolean>;
   pipelineEnabled: Accessor<boolean>;
   setPipelineEnabled: Setter<boolean>;
 }
@@ -31,6 +32,7 @@ export const Header: Component<HeaderProps> = (props) => {
           class="select select-bordered"
           value={props.selectedVersion()}
           onChange={(e) => props.setSelectedVersion(e.currentTarget.value)}
+          disabled={props.versionsLoading()}
         >
           <For each={props.availableVersions()}>
             {(version) => (

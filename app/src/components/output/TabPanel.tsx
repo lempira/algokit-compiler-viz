@@ -42,6 +42,8 @@ export const TabPanel: Component<TabPanelProps> = (props) => {
             {(tab) => (
               <button
                 role="tab"
+                aria-selected={activeTab() === tab.id}
+                aria-controls={`tabpanel-${tab.id}`}
                 class={`tab ${activeTab() === tab.id ? "tab-active" : ""}`}
                 onClick={() => handleTabChange(tab.id)}
               >
@@ -58,7 +60,11 @@ export const TabPanel: Component<TabPanelProps> = (props) => {
       <div class="flex-1 overflow-auto">
         <For each={props.tabs}>
           {(tab) => (
-            <div class={activeTab() === tab.id ? "block h-full" : "hidden"}>
+            <div
+              id={`tabpanel-${tab.id}`}
+              role="tabpanel"
+              class={activeTab() === tab.id ? "block h-full" : "hidden"}
+            >
               {tab.content}
             </div>
           )}

@@ -9,6 +9,9 @@ const [availableVersions, setAvailableVersions] = createSignal<string[]>([]);
 const [selectedVersion, setSelectedVersion] = createSignal<string>("latest");
 const [latestVersion, setLatestVersion] = createSignal<string>("");
 
+// Version loading state
+const [versionsLoading, setVersionsLoading] = createSignal(false);
+
 // Pipeline-related state
 const [pipelineEnabled, setPipelineEnabled] = createSignal(false);
 const [selectedStages, setSelectedStages] = createSignal<
@@ -23,18 +26,28 @@ const getVersionLabel = (version: string): string => {
   return version;
 };
 
-export function useCompiler() {
-  onMount(async () => {
-    try {
-      const versions = await getVersions();
+// Fetch versions once at module level
+let versionsInitialized = false;
+function initVersions() {
+  if (versionsInitialized) return;
+  versionsInitialized = true;
+  setVersionsLoading(true);
+  getVersions()
+    .then((versions) => {
       setAvailableVersions(versions.versions);
       setSelectedVersion(versions.default);
       setLatestVersion(versions.latest_version);
-    } catch (err) {
-      console.error("Failed to fetch versions:", err);
+    })
+    .catch(() => {
       setAvailableVersions(["latest"]);
-    }
-  });
+    })
+    .finally(() => {
+      setVersionsLoading(false);
+    });
+}
+
+export function useCompiler() {
+  onMount(initVersions);
 
   const compile = async (code: string, filename = "contract.py") => {
     setIsCompiling(true);
@@ -67,6 +80,7 @@ export function useCompiler() {
     selectedVersion,
     setSelectedVersion,
     getVersionLabel,
+    versionsLoading,
     // Pipeline
     pipelineEnabled,
     setPipelineEnabled,

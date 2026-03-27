@@ -12,6 +12,7 @@ export const MetricsPopover: Component<MetricsPopoverProps> = (props) => {
     <div class="dropdown dropdown-end dropdown-bottom">
       <button
         tabIndex={0}
+        aria-label="Compilation metrics"
         class="btn btn-ghost btn-xs gap-1 text-base-content/70 hover:text-base-content"
         disabled={!props.metrics}
       >

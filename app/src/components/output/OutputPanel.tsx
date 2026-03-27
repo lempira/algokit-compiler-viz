@@ -104,15 +104,15 @@ export const OutputPanel: Component<OutputPanelProps> = (props) => {
     >
       <div class="h-full flex flex-col">
         <Show when={errorCount() > 0}>
-          <div
-            class="alert alert-error rounded-none cursor-pointer py-2"
+          <button
+            class="alert alert-error rounded-none cursor-pointer py-2 w-full text-left"
             onClick={() => setActiveTab("errors")}
           >
             <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-5 w-5" fill="none" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span>Compilation failed with {errorCount()} error{errorCount() > 1 ? "s" : ""}</span>
-          </div>
+          </button>
         </Show>
         <div class="flex-1 overflow-hidden">
           <TabPanel
