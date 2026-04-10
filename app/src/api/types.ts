@@ -11,9 +11,12 @@ export interface CompileOptions {
   capture_pipeline?: boolean;
 }
 
+export type Language = "python" | "typescript";
+
 export interface CompileRequest {
   files: FileInput[];
   options?: CompileOptions;
+  language?: Language;
   puya_version?: string;
 }
 
@@ -100,11 +103,21 @@ export interface HealthResponse {
   status: string;
   puya_version: string;
   api_version: string;
-  available_versions: string[];
+  python_versions: string[];
+  typescript_versions: string[];
+}
+
+export interface VersionMetadata {
+  targeted_puya_version?: string;
+  supported_avm_versions?: number[];
+  min_node_version?: string;
 }
 
 export interface VersionsResponse {
-  versions: string[];
+  python_versions: string[];
+  typescript_versions: string[];
   default: string;
-  latest_version: string;
+  latest_python_version: string;
+  latest_typescript_version: string;
+  typescript_metadata?: VersionMetadata;
 }

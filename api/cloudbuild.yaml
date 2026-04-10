@@ -4,6 +4,8 @@ steps:
       - 'build'
       - '--build-arg'
       - 'PUYA_VERSIONS=${_PUYA_VERSIONS}'
+      - '--build-arg'
+      - 'PUYATS_VERSIONS=${_PUYATS_VERSIONS}'
       - '-t'
       - '${_TAG}'
       - '.'
@@ -13,4 +15,5 @@ images:
 
 substitutions:
   _PUYA_VERSIONS: ''
+  _PUYATS_VERSIONS: ''
   _TAG: 'compiler-viz-api'

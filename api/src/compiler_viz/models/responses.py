@@ -81,10 +81,21 @@ class HealthResponse(BaseModel):
     status: str
     puya_version: str
     api_version: str
-    available_versions: list[str]
+    python_versions: list[str]
+    typescript_versions: list[str]
+
+
+class VersionMetadata(BaseModel):
+    """Metadata about a compiler version's capabilities and targets."""
+    targeted_puya_version: str | None = None
+    supported_avm_versions: list[int] = []
+    min_node_version: str | None = None
 
 
 class VersionsResponse(BaseModel):
-    versions: list[str]
+    python_versions: list[str]
+    typescript_versions: list[str]
     default: str
-    latest_version: str
+    latest_python_version: str
+    latest_typescript_version: str
+    typescript_metadata: VersionMetadata | None = None

@@ -1,13 +1,31 @@
 import { createSignal, onMount } from "solid-js";
 import { compileCode, getVersions } from "../api/client";
-import type { CompileResponse, PipelineStage } from "../api/types";
+import type {
+  CompileResponse,
+  Language,
+  PipelineStage,
+  VersionMetadata,
+} from "../api/types";
+import { detectLanguage } from "../utils/language-detect";
 
 const [isCompiling, setIsCompiling] = createSignal(false);
 const [result, setResult] = createSignal<CompileResponse | null>(null);
 const [error, setError] = createSignal<string | null>(null);
-const [availableVersions, setAvailableVersions] = createSignal<string[]>([]);
-const [selectedVersion, setSelectedVersion] = createSignal<string>("latest");
-const [latestVersion, setLatestVersion] = createSignal<string>("");
+
+// Language state
+const [language, setLanguageSignal] = createSignal<Language>("python");
+const [languageOverridden, setLanguageOverridden] = createSignal(false);
+
+// Per-language version state
+const [pythonVersions, setPythonVersions] = createSignal<string[]>([]);
+const [tsVersions, setTsVersions] = createSignal<string[]>([]);
+const [selectedPythonVersion, setSelectedPythonVersion] =
+  createSignal<string>("latest");
+const [selectedTsVersion, setSelectedTsVersion] =
+  createSignal<string>("latest");
+const [latestPythonVersion, setLatestPythonVersion] = createSignal<string>("");
+const [latestTsVersion, setLatestTsVersion] = createSignal<string>("");
+const [tsMetadata, setTsMetadata] = createSignal<VersionMetadata | null>(null);
 
 // Version loading state
 const [versionsLoading, setVersionsLoading] = createSignal(false);
@@ -18,12 +36,51 @@ const [selectedStages, setSelectedStages] = createSignal<
   [PipelineStage, PipelineStage] | null
 >(null);
 
+/** Get the versions list for the current language */
+const availableVersions = () =>
+  language() === "typescript" ? tsVersions() : pythonVersions();
+
+/** Get the selected version for the current language */
+const selectedVersion = () =>
+  language() === "typescript" ? selectedTsVersion() : selectedPythonVersion();
+
+/** Set the selected version for the current language */
+const setSelectedVersion = (version: string) => {
+  if (language() === "typescript") {
+    setSelectedTsVersion(version);
+  } else {
+    setSelectedPythonVersion(version);
+  }
+};
+
 /** Get display label for a version (e.g., "latest" -> "latest (v5.6.0)") */
 const getVersionLabel = (version: string): string => {
-  if (version === "latest" && latestVersion()) {
-    return `latest (${latestVersion()})`;
+  if (version === "latest") {
+    const latestStr =
+      language() === "typescript" ? latestTsVersion() : latestPythonVersion();
+    if (latestStr) return `latest (${latestStr})`;
   }
   return version;
+};
+
+/** Manually set the language (overrides auto-detection) */
+const setLanguage = (lang: Language) => {
+  setLanguageSignal(lang);
+  setLanguageOverridden(true);
+};
+
+/** Reset to auto-detection mode */
+const resetLanguageOverride = () => {
+  setLanguageOverridden(false);
+};
+
+/** Update detected language from code content (called on code changes) */
+const updateDetectedLanguage = (code: string) => {
+  if (languageOverridden()) return;
+  const detection = detectLanguage(code);
+  if (detection.confidence === "high") {
+    setLanguageSignal(detection.language);
+  }
 };
 
 // Fetch versions once at module level
@@ -34,12 +91,17 @@ function initVersions() {
   setVersionsLoading(true);
   getVersions()
     .then((versions) => {
-      setAvailableVersions(versions.versions);
-      setSelectedVersion(versions.default);
-      setLatestVersion(versions.latest_version);
+      setPythonVersions(versions.python_versions);
+      setTsVersions(versions.typescript_versions);
+      setSelectedPythonVersion(versions.default);
+      setSelectedTsVersion(versions.default);
+      setLatestPythonVersion(versions.latest_python_version);
+      setLatestTsVersion(versions.latest_typescript_version);
+      setTsMetadata(versions.typescript_metadata ?? null);
     })
     .catch(() => {
-      setAvailableVersions(["latest"]);
+      setPythonVersions(["latest"]);
+      setTsVersions(["latest"]);
     })
     .finally(() => {
       setVersionsLoading(false);
@@ -49,10 +111,14 @@ function initVersions() {
 export function useCompiler() {
   onMount(initVersions);
 
-  const compile = async (code: string, filename = "contract.py") => {
+  const compile = async (code: string) => {
+    const lang = language();
+    const filename =
+      lang === "typescript" ? "contract.algo.ts" : "contract.py";
+
     setIsCompiling(true);
     setError(null);
-    setSelectedStages(null); // Reset selected stages on new compile
+    setSelectedStages(null);
 
     try {
       const response = await compileCode({
@@ -61,6 +127,7 @@ export function useCompiler() {
           output_arc56: true,
           capture_pipeline: pipelineEnabled(),
         },
+        language: lang,
         puya_version: selectedVersion(),
       });
       setResult(response);
@@ -76,11 +143,19 @@ export function useCompiler() {
     result,
     error,
     compile,
+    // Language
+    language,
+    setLanguage,
+    languageOverridden,
+    resetLanguageOverride,
+    updateDetectedLanguage,
+    // Versions
     availableVersions,
     selectedVersion,
     setSelectedVersion,
     getVersionLabel,
     versionsLoading,
+    tsMetadata,
     // Pipeline
     pipelineEnabled,
     setPipelineEnabled,

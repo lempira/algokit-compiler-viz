@@ -25,6 +25,13 @@ if [ -z "$PUYA_VERSIONS" ]; then
     PUYA_VERSIONS=$(python3 "$SCRIPT_DIR/resolve_puya_versions.py")
 fi
 
+# puya-ts versions to bake into the Docker image
+# Auto-resolve from npm registry if not set
+if [ -z "$PUYATS_VERSIONS" ]; then
+    echo "🔍 Resolving puya-ts versions from npm registry..."
+    PUYATS_VERSIONS=$(python3 "$SCRIPT_DIR/resolve_puya_ts_versions.py")
+fi
+
 # Ensure Artifact Registry repository exists
 if ! gcloud artifacts repositories describe $ARTIFACT_REPO --location=$REGION --project=$PROJECT_ID &>/dev/null; then
     echo "📦 Creating Artifact Registry repository '$ARTIFACT_REPO'..."
@@ -36,6 +43,7 @@ fi
 
 echo "🚀 Starting deployment for Project: $PROJECT_ID in Region: $REGION"
 echo "   Puya versions to include: $PUYA_VERSIONS"
+echo "   puya-ts versions to include: $PUYATS_VERSIONS"
 
 # --- 1. DEPLOY API ---
 if [ "$SKIP_API" != "true" ]; then
@@ -47,7 +55,7 @@ if [ "$SKIP_API" != "true" ]; then
     API_IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$ARTIFACT_REPO/$API_SERVICE_NAME"
     gcloud builds submit api/ \
       --config=api/cloudbuild.yaml \
-      --substitutions="_PUYA_VERSIONS=$PUYA_VERSIONS,_TAG=$API_IMAGE" \
+      --substitutions="_PUYA_VERSIONS=$PUYA_VERSIONS,_PUYATS_VERSIONS=$PUYATS_VERSIONS,_TAG=$API_IMAGE" \
       --project $PROJECT_ID
 
     # Substitute placeholders in service.yaml

@@ -21,7 +21,11 @@ class CompileOptions(BaseModel):
 class CompileRequest(BaseModel):
     files: list[FileInput]
     options: CompileOptions = Field(default_factory=CompileOptions)
+    language: Literal["python", "typescript"] = Field(
+        default="python",
+        description="Source language: 'python' for Puya or 'typescript' for PuyaTs.",
+    )
     puya_version: str | None = Field(
         default=None,
-        description="Puya version to compile with (e.g., 'v5.6.0'). Defaults to 'latest'.",
+        description="Compiler version to use (e.g., 'v5.6.0' for Python, '1.1.0' for TypeScript). Defaults to 'latest'.",
     )

@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  check-release:
+  check-puya-release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,4 +67,74 @@ jobs:
             automatically at deploy time by `scripts/resolve_puya_versions.py`.
           branch: update-puya-${{ steps.latest.outputs.version }}
           commit-message: 'chore: update puya submodule to ${{ steps.latest.outputs.version }}'
+          labels: dependencies
+
+  check-puya-ts-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Get installed puya-ts versions
+        id: current
+        run: |
+          # Find the newest installed version from the setup script defaults
+          CURRENT=$(grep -oP '\d+\.\d+\.\d+' api/scripts/setup_ts_versions.py | head -1)
+          echo "version=${CURRENT:-0.0.0}" >> "$GITHUB_OUTPUT"
+          echo "Current newest puya-ts version: ${CURRENT:-none}"
+
+      - name: Get latest puya-ts release from npm
+        id: latest
+        run: |
+          LATEST=$(npm view @algorandfoundation/puya-ts dist-tags.latest)
+          echo "version=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "Latest puya-ts release: $LATEST"
+
+      - name: Check if update needed
+        id: compare
+        run: |
+          if [ "${{ steps.current.outputs.version }}" != "${{ steps.latest.outputs.version }}" ]; then
+            echo "needs_update=true" >> "$GITHUB_OUTPUT"
+            echo "Update needed: ${{ steps.current.outputs.version }} -> ${{ steps.latest.outputs.version }}"
+          else
+            echo "needs_update=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date"
+          fi
+
+      - name: Update default versions in setup script
+        if: steps.compare.outputs.needs_update == 'true'
+        run: |
+          LATEST="${{ steps.latest.outputs.version }}"
+          # Fetch all stable versions from npm
+          STABLE=$(node -e "
+            const versions = $(npm view @algorandfoundation/puya-ts versions --json);
+            const stable = versions.filter(v => !v.match(/alpha|beta|rc/));
+            console.log(JSON.stringify(stable.reverse().slice(0, 5)));
+          ")
+          # Update DEFAULT_VERSIONS in setup script
+          VERSIONS_PY=$(echo "$STABLE" | node -e "
+            const versions = JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
+            const lines = versions.map(v => '    \"' + v + '\",');
+            console.log('DEFAULT_VERSIONS = [\n' + lines.join('\n') + '\n]');
+          ")
+          sed -i "/^DEFAULT_VERSIONS = \[/,/^\]/c\\${VERSIONS_PY}" api/scripts/setup_ts_versions.py
+
+      - name: Create pull request
+        if: steps.compare.outputs.needs_update == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          title: 'chore: update puya-ts default versions to ${{ steps.latest.outputs.version }}'
+          body: |
+            Automated update: new puya-ts compiler release detected on npm.
+
+            - **Previous newest**: `${{ steps.current.outputs.version }}`
+            - **New latest**: `${{ steps.latest.outputs.version }}`
+
+            The puya-ts versions baked into the Docker image will be resolved
+            automatically at deploy time by `scripts/resolve_puya_ts_versions.py`.
+          branch: update-puya-ts-${{ steps.latest.outputs.version }}
+          commit-message: 'chore: update puya-ts default versions to ${{ steps.latest.outputs.version }}'
           labels: dependencies

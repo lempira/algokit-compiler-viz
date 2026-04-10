@@ -1,23 +1,31 @@
 import { type Component, onMount, onCleanup, createEffect } from "solid-js";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Compartment } from "@codemirror/state";
 import { EditorView, basicSetup } from "codemirror";
 import { python } from "@codemirror/lang-python";
+import { javascript } from "@codemirror/lang-javascript";
 import { oneDark } from "@codemirror/theme-one-dark";
+import type { Language } from "../../api/types";
 
 interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
   readonly?: boolean;
+  language?: Language;
+}
+
+function getLanguageExtension(lang: Language = "python") {
+  return lang === "typescript" ? javascript({ typescript: true }) : python();
 }
 
 export const CodeEditor: Component<CodeEditorProps> = (props) => {
   let containerRef: HTMLDivElement | undefined;
   let view: EditorView | undefined;
+  const languageCompartment = new Compartment();
 
   onMount(() => {
     const extensions = [
       basicSetup,
-      python(),
+      languageCompartment.of(getLanguageExtension(props.language)),
       oneDark,
       EditorView.theme({
         "&": { height: "100%" },
@@ -50,6 +58,7 @@ export const CodeEditor: Component<CodeEditorProps> = (props) => {
 
   onCleanup(() => view?.destroy());
 
+  // Update document content when value prop changes externally
   createEffect(() => {
     const newValue = props.value;
     if (view && newValue !== view.state.doc.toString()) {
@@ -59,6 +68,16 @@ export const CodeEditor: Component<CodeEditorProps> = (props) => {
           to: view.state.doc.length,
           insert: newValue,
         },
+      });
+    }
+  });
+
+  // Switch language extension when language prop changes
+  createEffect(() => {
+    const lang = props.language;
+    if (view) {
+      view.dispatch({
+        effects: languageCompartment.reconfigure(getLanguageExtension(lang)),
       });
     }
   });
